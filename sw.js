@@ -1,10 +1,16 @@
 // Camper in Piano: service worker. Tiene l'app in memoria così si apre anche senza rete.
 // Per forzare l'aggiornamento di tutti i file, cambia il numero di versione qui sotto.
-const CACHE = 'camper-in-piano-v3';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'camper-in-piano-v5';
+// Quello che serve per aprire l'app senza rete. Ogni file è indipendente: se uno manca non blocca gli altri,
+// e quello che manca si salva alla prima volta che viene richiesto.
+const FILES = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', event => {
