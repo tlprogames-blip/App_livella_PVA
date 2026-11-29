@@ -67,6 +67,12 @@ textarea{width:100%;min-height:88px;padding:10px 12px;border-radius:12px;border:
 .seg button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .seg button[aria-checked="true"]{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
 .seg.s3{grid-template-columns:repeat(3,1fr)}
+.seg button .n{font:700 28px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.seg button small{font:500 12px/1.2 var(--font-text);opacity:.85;text-align:center}
+.oline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 12px;border:1.5px solid var(--rule);border-radius:12px;background:var(--bg)}
+.oline .ot{display:grid;gap:2px;min-width:0}
+.oline .ot span{font-size:13.5px;color:var(--ink-2)}
+.oline .ot b{font-weight:600;font-size:17px}
 .extstat{display:grid;gap:3px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:12px;background:var(--bg)}
 .extstat b{font-weight:600;font-size:16px;overflow-wrap:anywhere}
 .extstat span{font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere}
@@ -213,7 +219,7 @@ html[data-view="land"] .landbtns .btn{min-height:38px;font-size:15px;padding:0 1
 html[data-view="land"] main{min-height:0;display:flex;flex-direction:column}
 html[data-view="land"] #tab-level{display:grid!important;flex:1 1 0;min-height:0;padding:0;gap:0;align-content:stretch;
   grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;column-gap:20px}
-html[data-view="land"] #firstRun,html[data-view="land"] #fixBox,html[data-view="land"] #lifts,html[data-view="land"] .fig .hint{display:none!important}
+html[data-view="land"] #firstRun,html[data-view="land"] #fixBox,html[data-view="land"] #lifts,html[data-view="land"] .fig .hint,html[data-view="land"] .goto-orient{display:none!important}
 html[data-view="land"] .fig{display:contents}
 html[data-view="land"] #rig{grid-column:1;grid-row:1/-1;width:100%;height:100%;max-height:none;min-height:0}
 html[data-view="land"] #rig .wv{font-size:36px}
@@ -284,12 +290,11 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
         </summary>
         <div class="ctrl stack">
           <label class="field" for="planeSel"><span class="lbl">Piano attivo</span><select id="planeSel"></select></label>
-          <div class="field" data-phone-only>
-            <span class="lbl" id="oLbl1">Parte alta del telefono verso</span>
-            <div class="seg" role="radiogroup" aria-labelledby="oLbl1" data-orient></div>
-            <span class="hint">La parte alta è il lato della fotocamera frontale. Destra e sinistra come le vedi guidando.</span>
+          <div class="oline" data-phone-only>
+            <div class="ot"><span>Parte alta del telefono verso</span><b data-orient-now>Cabina</b></div>
+            <button class="btn alt small goto-orient" type="button" data-goto="setup" data-focus="orientField">Cambia</button>
           </div>
-          <p class="hint" data-ext-only hidden>Stai usando un sensore esterno: collegamento e montaggio sono in Misure › Sensore.</p>
+          <p class="hint" data-ext-only hidden>Stai usando un sensore esterno: collegamento e montaggio sono in Impostazioni › Sensore.</p>
         </div>
       </details>
 
@@ -361,14 +366,13 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
         <ol class="steps">
           <li>Metti il camper in piano e controllalo con una livella a bolla.</li>
           <li id="stp2">Appoggia il telefono nel punto che userai di solito: tavolo, letto, cruscotto.</li>
-          <li id="stp3">Indica come è rivolto, scrivi un nome e tocca Memorizza.</li>
+          <li id="stp3">Controlla come è rivolto, scrivi un nome e tocca Memorizza.</li>
         </ol>
         <label class="field" for="planeName"><span class="lbl">Nome</span>
           <input id="planeName" type="text" maxlength="30" placeholder="Es. Tavolo" autocomplete="off"></label>
-        <div class="field" data-phone-only>
-          <span class="lbl" id="oLbl2">Parte alta del telefono verso</span>
-          <div class="seg" role="radiogroup" aria-labelledby="oLbl2" data-orient></div>
-          <span class="hint">La parte alta è il lato della fotocamera frontale. Destra e sinistra come le vedi guidando.</span>
+        <div class="oline" data-phone-only>
+          <div class="ot"><span>Parte alta del telefono verso</span><b data-orient-now>Cabina</b></div>
+          <button class="btn alt small goto-orient" type="button" data-goto="setup" data-focus="orientField">Cambia</button>
         </div>
         <button class="btn" type="button" id="capBtn">Memorizza piano</button>
         <div class="bar" id="capBarWrap" hidden><i id="capBar"></i></div>
@@ -392,8 +396,8 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
       </details>
     </section>
 
-    <!-- ===== Misure ===== -->
-    <section class="tab" data-tab="setup" id="tab-setup" aria-label="Misure" hidden>
+    <!-- ===== Impostazioni ===== -->
+    <section class="tab" data-tab="setup" id="tab-setup" aria-label="Impostazioni" hidden>
       <div class="panel stack" id="viewPanel">
         <h2>Visualizzazione</h2>
         <div class="seg s2" role="radiogroup" aria-label="Come mostrare l’app" id="viewSeg"></div>
@@ -424,13 +428,28 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
         <p class="hint">Passo: dal centro della ruota anteriore al centro della posteriore. Carreggiata: dal centro della ruota sinistra al centro della destra; con le gemellate, il centro della coppia.</p>
       </div>
 
-      <div class="panel stack">
+      <div class="panel stack" id="wedgePanel">
         <h2>Cunei</h2>
-        <div class="grid2">
-          <label class="field" for="fStep"><span class="lbl">Gradino (cm)</span><input id="fStep" type="text" inputmode="decimal"></label>
-          <label class="field" for="fMax"><span class="lbl">Altezza max (cm)</span><input id="fMax" type="text" inputmode="decimal"></label>
+        <label class="field" for="fPreset"><span class="lbl">Modello</span><select id="fPreset"></select></label>
+        <p class="hint" id="presetHint" hidden></p>
+        <div class="stack" id="customWedge">
+          <div class="grid2">
+            <label class="field" for="fStep"><span class="lbl">Gradino (cm)</span><input id="fStep" type="text" inputmode="decimal"></label>
+            <label class="field" for="fMax"><span class="lbl">Altezza max (cm)</span><input id="fMax" type="text" inputmode="decimal"></label>
+          </div>
+          <p class="hint">Gradino 0 = rampa continua senza gradini. Misura i tuoi cunei e correggi questi valori.</p>
         </div>
-        <p class="hint">Gradino 0 = rampa continua senza gradini. Misura i tuoi cunei e correggi questi valori.</p>
+        <div class="field">
+          <span class="lbl" id="nLbl">Cunei che hai</span>
+          <div class="seg s3" role="radiogroup" aria-labelledby="nLbl" id="wedgeSeg"></div>
+          <span class="hint">Con 3 o 4 cunei correggi entrambi gli assi: ne servono al massimo 3, quindi il risultato è lo stesso. Con 2 si corregge un asse solo.</span>
+        </div>
+        <div class="field" id="axisField" hidden>
+          <span class="lbl" id="axisLbl">Con 2 cunei correggi</span>
+          <div class="seg s2" role="radiogroup" aria-labelledby="axisLbl" id="axisSeg"></div>
+          <span class="hint">L’altro asse non viene corretto: la scheda Livella lo segna come inclinazione rimasta.</span>
+        </div>
+        <p class="hint">Le altezze si arrotondano sempre per eccesso: l’app propone il gradino più basso che basta, mai uno insufficiente.</p>
         <label class="field" for="fTol"><span class="lbl">Tolleranza <output id="fTolOut">±0,6°</output></span>
           <input id="fTol" type="range" min="0.2" max="2" step="0.1"></label>
         <p class="hint">Oltre questa inclinazione il camper non è considerato in piano. Con cunei a gradini non serve scendere sotto 0,5°.</p>
@@ -440,6 +459,11 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
         <h2>Sensore</h2>
         <div class="seg s3" role="radiogroup" aria-label="Da dove arrivano le misure" id="srcSeg"></div>
         <p class="hint" id="srcHint"></p>
+        <div class="field" id="orientField" data-phone-only>
+          <span class="lbl" id="oLbl">Parte alta del telefono verso</span>
+          <div class="seg" role="radiogroup" aria-labelledby="oLbl" data-orient></div>
+          <span class="hint">La parte alta è il lato della fotocamera frontale. Destra e sinistra come le vedi guidando. È la posizione in cui appoggi il telefono quando misuri e quando memorizzi un piano.</span>
+        </div>
         <div class="stack" id="extBox" hidden>
           <div class="extstat" id="extStat" data-state="idle" role="status" aria-live="polite"><b id="extTitle">Non collegato</b><span id="extDetail"></span></div>
           <label class="field" for="fProfile"><span class="lbl">Tipo di sensore</span><select id="fProfile"></select></label>
@@ -513,15 +537,15 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
         </div>
       </details>
 
-      <button class="btn danger" type="button" id="resetBtn">Ripristina misure predefinite</button>
-      <p class="hint" style="text-align:center">Camper in Piano · versione 5 · i dati restano su questo telefono</p>
+      <button class="btn danger" type="button" id="resetBtn">Ripristina impostazioni predefinite</button>
+      <p class="hint" style="text-align:center">Camper in Piano · versione 6 · i dati restano su questo telefono</p>
     </section>
   </main>
 
   <nav class="tabbar" aria-label="Sezioni"><div class="tabbar-in">
     <button type="button" data-tab="level" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="10" cy="13.5" r="2.2"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5"/></svg>Livella</button>
     <button type="button" data-tab="planes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 4l8 3.5-8 3.5z"/><path d="m4 12 8 3.5 8-3.5"/><path d="m4 16.5 8 3.5 8-3.5"/></svg>Piani</button>
-    <button type="button" data-tab="setup" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h5M13 12h7"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="11" cy="12" r="2"/></svg>Misure</button>
+    <button type="button" data-tab="setup" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h5M13 12h7"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="11" cy="12" r="2"/></svg>Impostazioni</button>
   </div></nav>
 </div>
 
@@ -609,25 +633,71 @@ function tiltAngles(u) {
   return { pitch: Math.asin(clamp(u[0], -1, 1)) / DEG, roll: Math.asin(clamp(u[1], -1, 1)) / DEG };
 }
 
+// Cunei dei modelli più comuni: altezze (cm) dei gradini come le dichiarano costruttori e rivenditori.
+// Se per i tuoi cunei sono diverse, nelle impostazioni si sceglie «Personalizzato».
+const WEDGE_PRESETS = [
+  { id: 'fiamma-level-up', name: 'Fiamma Level Up', levels: [4, 7, 10] },
+  { id: 'fiamma-level-up-premium-s', name: 'Fiamma Level Up Premium S', levels: [4, 8, 12] },
+  { id: 'thule-levelers', name: 'Thule Levelers', levels: [4.4, 7.8, 11.2] },
+  { id: 'milenco-quattro-3', name: 'Milenco Quattro 3', levels: [4, 9, 13, 17.8] }
+];
+const presetById = id => WEDGE_PRESETS.find(p => p.id === id) || null;
+const LIFT_EPS = 1e-6;   // cm: sotto questo scarto un’altezza vale zero, o coincide con un gradino (rumore dei calcoli)
+const roundUp1 = v => Math.ceil(v * 10 - 1e-6) / 10;   // sempre per eccesso, al millimetro
+
+// Gradini a disposizione (cm, in ordine crescente): quelli del modello scelto, oppure i multipli del gradino manuale fino
+// all’altezza massima. null = rampa continua (gradino 0).
+function wedgeLevels(cfg) {
+  const p = presetById(cfg.preset);
+  if (p) return p.levels.slice();
+  if (!(cfg.step > 0)) return null;
+  const out = [];
+  for (let i = 1; i * cfg.step <= cfg.maxLift + 1e-9; i++) out.push(Math.round(i * cfg.step * 1e6) / 1e6);
+  return out;
+}
+// Altezza più alta che i cunei scelti possono dare.
+function wedgeTop(cfg) {
+  const lv = wedgeLevels(cfg);
+  return lv && lv.length ? lv[lv.length - 1] : cfg.maxLift;
+}
+// Altezza da dare a una ruota che ne chiede «raw» cm, sempre per eccesso: il gradino più basso che basta, mai uno insufficiente.
+// Se serve più del gradino più alto: over, con l’altezza esatta (al millimetro, per eccesso) che servirebbe.
+function liftFor(raw, levels, maxLift) {
+  if (!(raw > LIFT_EPS)) return { cm: 0, steps: levels ? 0 : null, over: false };
+  if (levels) {
+    const i = levels.findIndex(l => l >= raw - LIFT_EPS);
+    if (i >= 0) return { cm: levels[i], steps: i + 1, over: false };
+    return { cm: roundUp1(raw), steps: null, over: true };
+  }
+  const cm = roundUp1(raw);
+  return { cm, steps: null, over: cm > maxLift + 1e-9 };
+}
+
 // Quanto va sollevata ogni ruota (cm) rispetto alla ruota più alta.
+// Con 3 o 4 cunei si livella sempre: ne servono al massimo 3 (la ruota più bassa, e le due vicine). Con 2 cunei si corregge un asse
+// solo, scelto in cfg.axis2 («roll»: le due ruote di un lato; «pitch»: le due ruote davanti o dietro) e l’altro resta: left lo dice.
 function computeLifts(u, cfg) {
   const { pitch, roll } = tiltAngles(u);
-  const a = Math.abs(pitch) > cfg.tol ? u[0] : 0;
-  const b = Math.abs(roll) > cfg.tol ? u[1] : 0;
+  let a = Math.abs(pitch) > cfg.tol ? u[0] : 0;
+  let b = Math.abs(roll) > cfg.tol ? u[1] : 0;
+  let left = null, errFix = Math.max(Math.abs(pitch), Math.abs(roll));
+  if (cfg.wedges === 2) {
+    if (cfg.axis2 === 'pitch') { if (b !== 0) left = 'roll'; b = 0; errFix = Math.abs(pitch); }
+    else { if (a !== 0) left = 'pitch'; a = 0; errFix = Math.abs(roll); }
+  }
   const hl = cfg.wheelbase / 2, ht = cfg.track / 2;
   const h = { FL: a * hl + b * ht, FR: a * hl - b * ht, RL: -a * hl + b * ht, RR: -a * hl - b * ht };
   const hmax = Math.max(h.FL, h.FR, h.RL, h.RR);
+  const levels = wedgeLevels(cfg);
   const lifts = {};
   let needed = 0;
   for (const k of ['FL', 'FR', 'RL', 'RR']) {
     const raw = hmax - h[k];
-    let steps = null, cm;
-    if (cfg.step > 0) { steps = Math.round(raw / cfg.step); cm = steps * cfg.step; }
-    else { cm = raw < 0.3 ? 0 : raw; }
-    if (cm > 0) needed++;
-    lifts[k] = { raw, cm, steps, over: cm > cfg.maxLift + 1e-9 };
+    const l = liftFor(raw, levels, cfg.maxLift);
+    if (l.cm > 0) needed++;
+    lifts[k] = { raw, cm: l.cm, steps: l.steps, over: l.over };
   }
-  return { pitch, roll, lifts, needed, level: needed === 0 };
+  return { pitch, roll, lifts, needed, level: needed === 0 && !left, left, errFix };
 }
 
 // Media e dispersione dei campioni nell'ultima finestra (buf: [{t, g, mag, lin}]).
@@ -813,7 +883,9 @@ const EXT_LABEL = { idle: 'non collegato', connecting: 'mi collego…', live: 'c
 /* ===== Stato e salvataggio ===== */
 const LS_KEY = 'camper-in-piano.v1';
 const VIEWS = ['portrait', 'land'];
-const DEFAULTS = Object.freeze({ wheelbase: 330, track: 170, step: 2.5, maxLift: 10, tol: 0.6, alerts: false, bray: false, wake: true, invert: false, view: 'portrait' });
+// preset: 'custom' (gradino e altezza max scritti a mano) oppure l’id di un modello di WEDGE_PRESETS. wedges: quanti cunei hai (2, 3 o 4).
+// axis2: con 2 cunei, quale asse correggere ('roll' = di lato, 'pitch' = davanti/dietro).
+const DEFAULTS = Object.freeze({ wheelbase: 330, track: 170, step: 2.5, maxLift: 10, preset: 'custom', wedges: 4, axis2: 'roll', tol: 0.6, alerts: false, bray: false, wake: true, invert: false, view: 'portrait' });
 const EXT_DEFAULTS = Object.freeze({ profile: 'text', baud: 115200, mountX: 'front', mountZ: 'up', skip: 0, unit: 'auto',
   cSvc: '', cChar: '', cFmt: 'i16le', cOff: 0, cDiv: 16384, cUnit: 'g' });
 const S = { settings: { ...DEFAULTS }, planes: [], planeId: null, orient: 'front', src: 'phone', ext: { ...EXT_DEFAULTS } };
@@ -855,6 +927,10 @@ function sanitizeSettings(o) {
   if (o && typeof o === 'object') {
     const num = (k, min, max) => { const v = Number(o[k]); if (o[k] != null && Number.isFinite(v)) s[k] = clamp(v, min, max); };
     num('wheelbase', 150, 700); num('track', 100, 300); num('step', 0, 15); num('maxLift', 1, 40); num('tol', 0.2, 2);
+    if (o.preset === 'custom' || presetById(o.preset)) s.preset = o.preset;
+    const nw = Number(o.wedges);
+    if (nw === 2 || nw === 3 || nw === 4) s.wedges = nw;
+    if (o.axis2 === 'roll' || o.axis2 === 'pitch') s.axis2 = o.axis2;
     if (typeof o.alerts === 'boolean') s.alerts = o.alerts;
     if (typeof o.bray === 'boolean') s.bray = o.bray;
     if (typeof o.wake === 'boolean') s.wake = o.wake;
@@ -1055,7 +1131,7 @@ async function bleConnect() {
   const sup = extSupport('ble');
   if (!sup.ok) { setExt('error', sup.why); return; }
   const gatt = extGatt();
-  if (!gatt) { setExt('error', 'UUID non validi: controllali in Misure › Sensore › Avanzate.'); return; }
+  if (!gatt) { setExt('error', 'UUID non validi: controllali in Impostazioni › Sensore › Avanzate.'); return; }
   if (ext.status === 'connecting') return;
   bleStop();
   const run = ++ext.run;
@@ -1226,6 +1302,8 @@ function renderOrient() {
       box.appendChild(b);
     });
   });
+  // La scelta si fa solo in Impostazioni; in Livella e in Piani si vede com’è impostata.
+  $$('[data-orient-now]').forEach(el => setText(el, ORIENT_NAME[S.orient]));
 }
 // Cosa mostrare dipende dalla sorgente: orientamento del telefono oppure collegamento del sensore esterno.
 function renderOrientAll() {
@@ -1233,7 +1311,7 @@ function renderOrientAll() {
   $$('[data-phone-only]').forEach(el => { el.hidden = !isPhone; });
   $$('[data-ext-only]').forEach(el => { el.hidden = isPhone; });
   setText($('#stp2'), isPhone ? 'Appoggia il telefono nel punto che userai di solito: tavolo, letto, cruscotto.' : 'Nella scheda Livella controlla che il sensore esterno sia collegato e fermo.');
-  setText($('#stp3'), isPhone ? 'Indica come è rivolto, scrivi un nome e tocca Memorizza.' : 'Scrivi un nome e tocca Memorizza.');
+  setText($('#stp3'), isPhone ? 'Controlla come è rivolto, scrivi un nome e tocca Memorizza.' : 'Scrivi un nome e tocca Memorizza.');
   renderOrient();
 }
 function srcIcon(k) {
@@ -1371,10 +1449,12 @@ function renderPlaneList() {
 }
 function renderAllPlanes() { renderPlaneSelect(); renderPlaneList(); render(); }
 
-function showTab(name) {
+// focusId (facoltativo): elemento della scheda da portare in vista, per esempio la scelta dell’orientamento del telefono.
+function showTab(name, focusId) {
   $$('.tab').forEach(t => { t.hidden = t.dataset.tab !== name; });
   $$('.tabbar button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   window.scrollTo(0, 0);
+  if (focusId) { const el = document.getElementById(focusId); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
   if (name === 'planes') refreshBackup();
 }
 
@@ -1402,7 +1482,7 @@ async function capturePlane() {
   if (!st || st.n < clamp(Math.round(r1 * 1.9 * 0.6), 5, 20) || st.age > Math.max(600, 2500 / r1)) { say('Servono più dati dai sensori. Riprova.', true); return; }
   if (st.spread > 0.35 || (st.lin != null && st.lin > 0.25)) { say((src === 'phone' ? 'Il telefono' : 'Il sensore') + ' o il camper si muovevano. Riprova tenendo tutto fermo.', true); return; }
   const gv = deviceToVehicle(st.g, mount);
-  if (gv[2] < 0.9) { say(src === 'phone' ? 'Appoggia il telefono in piano, con lo schermo verso l’alto.' : 'Il sensore non risulta montato come indicato in Misure › Sensore: controlla gli assi X e Z.', true); return; }
+  if (gv[2] < 0.9) { say(src === 'phone' ? 'Appoggia il telefono in piano, con lo schermo verso l’alto.' : 'Il sensore non risulta montato come indicato in Impostazioni › Sensore: controlla gli assi X e Z.', true); return; }
   const plane = { id: uid(), name, orient, ref: norm3(gv), savedAt: Date.now(), sim: sim.on, src, dev: src === 'phone' ? '' : String(devName || '').slice(0, 40) };
   S.planes.push(plane); S.planeId = plane.id; save();
   $('#planeName').value = '';
@@ -1435,7 +1515,7 @@ function importBackup() {
   } catch (e) { msg.textContent = 'Testo non valido: incolla i dati copiati da questa app.'; }
 }
 
-/* ===== Misure ===== */
+/* ===== Impostazioni ===== */
 function bindNum(id, key, min, max) {
   const el = $(id);
   const show = () => { el.value = String(S.settings[key]).replace('.', ','); };
@@ -1446,6 +1526,37 @@ function bindNum(id, key, min, max) {
     show(); save(); render();
   });
 }
+// Cunei: modello (o «Personalizzato»), quanti ne hai e, con 2, quale asse correggere.
+const AXIS2_CHOICES = [['roll', 'Rollio', 'le due ruote di un lato'], ['pitch', 'Beccheggio', 'le due ruote davanti o dietro']];
+function renderWedgeUI() {
+  const cfg = S.settings, p = presetById(cfg.preset);
+  const sel = $('#fPreset');
+  if (!sel.options.length) fillSelect(sel, [['custom', 'Personalizzato (a mano)']].concat(WEDGE_PRESETS.map(x => [x.id, x.name])), cfg.preset);
+  sel.value = cfg.preset;
+  $('#customWedge').hidden = !!p;
+  const hint = $('#presetHint');
+  hint.hidden = !p;
+  if (p) setText(hint, 'Gradini: ' + p.levels.map(fmt0).join(' · ') + ' cm. Sono le altezze dichiarate da costruttore e rivenditori: confrontale con i tuoi cunei e, se sono diverse, scegli «Personalizzato».');
+  const seg = $('#wedgeSeg');
+  if (!seg.children.length) [2, 3, 4].forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.n = String(n);
+    b.innerHTML = '<span class="n">' + n + '</span><span>cunei</span>';
+    b.addEventListener('click', () => { S.settings.wedges = n; save(); renderWedgeUI(); render(); });
+    seg.appendChild(b);
+  });
+  Array.from(seg.children).forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.n) === cfg.wedges)));
+  $('#axisField').hidden = cfg.wedges !== 2;
+  const ax = $('#axisSeg');
+  if (!ax.children.length) AXIS2_CHOICES.forEach(([k, name, sub]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.axis = k;
+    b.innerHTML = '<b>' + name + '</b><small>' + sub + '</small>';
+    b.addEventListener('click', () => { S.settings.axis2 = k; save(); renderWedgeUI(); render(); });
+    ax.appendChild(b);
+  });
+  Array.from(ax.children).forEach(b => b.setAttribute('aria-checked', String(b.dataset.axis === cfg.axis2)));
+}
 function initSettings() {
   $('#fWheelbase').value = String(S.settings.wheelbase).replace('.', ',');
   $('#fTrack').value = String(S.settings.track).replace('.', ',');
@@ -1453,6 +1564,7 @@ function initSettings() {
   $('#fMax').value = String(S.settings.maxLift).replace('.', ',');
   $('#fTol').value = S.settings.tol;
   setText($('#fTolOut'), '±' + fmt1(S.settings.tol) + '°');
+  renderWedgeUI();
   $('#fAlerts').checked = S.settings.alerts;
   $('#fBray').checked = S.settings.bray;
   $('#fWake').checked = S.settings.wake;
@@ -1551,7 +1663,7 @@ function pwaReadManifest(m, manifestUrl, pageUrl) {
 }
 // ==== PWA END ====
 
-/* ===== Installa come app: pannello in Misure ===== */
+/* ===== Installa come app: pannello in Impostazioni ===== */
 const appState = { standalone: false, prompt: null, installed: false, phase: 'idle', lines: [], problems: [], warns: [], offline: false, swMissing: false, swText: '' };
 const appHttp = () => /^https?:$/.test(location.protocol);
 function appIsStandalone() {
@@ -1720,15 +1832,16 @@ function beep(freq, dur, vol) {
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.03);
 }
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* niente */ } }
-let wasLevel = false, lastBeep = 0;
-function alertsTick(level, err, now) {
-  if (!S.settings.alerts) { wasLevel = level; return; }
-  if (level) {
-    if (!wasLevel) { beep(880, 0.12, 0.25); setTimeout(() => beep(1175, 0.18, 0.25), 150); buzz([120, 80, 120]); }
+let wasLevel = false, wasSettled = false, alertWas = false, lastBeep = 0;
+// done: i cunei non hanno più nulla da correggere (con 2 cunei anche se resta l’altro asse); err: inclinazione che i cunei possono ancora togliere.
+function alertsTick(done, err, now) {
+  if (!S.settings.alerts) { alertWas = done; return; }
+  if (done) {
+    if (!alertWas) { beep(880, 0.12, 0.25); setTimeout(() => beep(1175, 0.18, 0.25), 150); buzz([120, 80, 120]); }
   } else if (now - lastBeep > clamp(220 + (err - S.settings.tol) * 420, 220, 1600)) {
     beep(660, 0.07, 0.18); lastBeep = now;
   }
-  wasLevel = level;
+  alertWas = done;
 }
 
 /* ===== Raglio di conferma: il suono ===== */
@@ -1778,18 +1891,20 @@ function miniCar(hi) {
   return s + '</svg>';
 }
 let liftSig = '';
-function renderLifts(res, level) {
+// Quale gradino usare: «2 gradini» = il secondo gradino del cuneo; rampa continua se non ci sono gradini.
+const stepText = w => (w.steps != null ? w.steps + (w.steps === 1 ? ' gradino' : ' gradini') : 'rampa continua');
+function renderLifts(res, settled) {
   const cfg = S.settings;
-  const list = level ? [] : WHEEL_KEYS.filter(k => res.lifts[k].cm > 0).sort((a, b) => res.lifts[b].cm - res.lifts[a].cm);
-  const sig = list.map(k => k + res.lifts[k].cm.toFixed(2) + (res.lifts[k].over ? 'o' : '')).join('|') + '#' + cfg.step + '#' + cfg.maxLift;
+  const list = settled ? [] : WHEEL_KEYS.filter(k => res.lifts[k].cm > 0).sort((a, b) => res.lifts[b].cm - res.lifts[a].cm);
+  const top = wedgeTop(cfg);
+  const sig = list.map(k => k + res.lifts[k].cm.toFixed(2) + ':' + res.lifts[k].steps + (res.lifts[k].over ? 'o' : '')).join('|') + '#' + top;
   if (sig === liftSig) return;
   liftSig = sig;
   const box = $('#lifts');
   box.textContent = '';
   list.forEach(k => {
     const w = res.lifts[k];
-    const sub = w.over ? 'oltre il cuneo (max ' + fmt0(cfg.maxLift) + ' cm)'
-      : (cfg.step > 0 ? w.steps + (w.steps === 1 ? ' gradino' : ' gradini') : 'rampa continua');
+    const sub = w.over ? 'oltre il cuneo (max ' + fmt0(top) + ' cm)' : stepText(w);
     const row = document.createElement('div'); row.className = 'lift';
     row.innerHTML = miniCar(k) + '<div class="lt"><b>' + WHEELS[k] + '</b><span class="' + (w.over ? 'warn' : '') + '">' + sub + '</span></div><div class="lv">' + fmt1(w.cm) + '<small>cm</small></div>';
     box.appendChild(row);
@@ -1813,14 +1928,21 @@ function setChip(state, text) {
 function sensorNote(g) {
   const z = deviceToVehicle(g, currentMount())[2];
   if (S.src === 'phone') {
-    if (z < -0.9) return 'Il telefono risulta a schermo in giù. Se è a schermo in su, in Misure › Diagnostica sensori attiva “Inverti il segno”.';
+    if (z < -0.9) return 'Il telefono risulta a schermo in giù. Se è a schermo in su, in Impostazioni › Diagnostica sensori attiva “Inverti il segno”.';
     if (z < 0.9) return 'Appoggia il telefono in piano, con lo schermo verso l’alto.';
     return '';
   }
-  if (z < -0.9) return 'Il sensore risulta capovolto rispetto al montaggio indicato: in Misure › Sensore correggi l’asse Z (su o giù).';
-  if (z < 0.9) return 'Il sensore non è nella posizione indicata in Misure › Sensore: controlla gli assi X e Z.';
+  if (z < -0.9) return 'Il sensore risulta capovolto rispetto al montaggio indicato: in Impostazioni › Sensore correggi l’asse Z (su o giù).';
+  if (z < 0.9) return 'Il sensore non è nella posizione indicata in Impostazioni › Sensore: controlla gli assi X e Z.';
   return '';
 }
+
+// Con 2 cunei un asse non si corregge: cosa resta (res.left = 'pitch' o 'roll').
+const leftWhat = res => (res.left === 'pitch'
+  ? 'beccheggio: ' + (res.pitch > 0 ? 'muso più alto' : 'muso più basso') + ' di ' + fmt1(Math.abs(res.pitch)) + '°'
+  : 'rollio: ' + (res.roll > 0 ? 'sinistra più alta' : 'destra più alta') + ' di ' + fmt1(Math.abs(res.roll)) + '°');
+const leftText = res => 'Resta il ' + leftWhat(res);
+const leftNote = res => 'Con 2 cunei correggi solo ' + (res.left === 'pitch' ? 'il rollio' : 'il beccheggio') + '. ' + leftText(res) + '. Cerca un punto meno inclinato, oppure usa 3 cunei.';
 
 // Sensore esterno senza misure: testi di chip e banner, guida da mostrare e azione possibile.
 function extNoSignal() {
@@ -1835,7 +1957,7 @@ function extNoSignal() {
         : ext.bytes === 0 ? 'Il sensore è collegato ma non invia nulla. Controlla che il tipo di sensore sia quello giusto.'
         : ext.note || (ext.packets > 0 && ext.ok === 0
           ? 'Le misure arrivano ma hanno un modulo di ' + ext.lastMag.toFixed(1).replace('.', ',') + ' m/s² invece di circa 9,8: controlla unità e divisore in Avanzate.'
-          : 'Arrivano dati ma non nel formato scelto. In Misure › Diagnostica sensori vedi gli ultimi byte ricevuti.');
+          : 'Arrivano dati ma non nel formato scelto. In Impostazioni › Diagnostica sensori vedi gli ultimi byte ricevuti.');
       return { chip: 'Collegato, senza dati', big: 'Nessun dato', sub: why, fix: null, act: null, wait: false };
     }
     default: return { chip: 'Non collegato', big: 'Sensore non collegato', sub: (ext.msg ? ext.msg + '\n' : '') + 'Tocca il pulsante e scegli il sensore dall’elenco.', fix: null, act: S.src === 'ble' ? 'Collega via Bluetooth' : 'Collega via USB', wait: false };
@@ -1891,6 +2013,11 @@ function renderCore() {
   const err = Math.max(Math.abs(res.pitch), Math.abs(res.roll));
   let level = res.level;
   if (!level && wasLevel && err <= cfg.tol * 1.25) level = true;
+  // «Fatto»: i cunei non hanno più nulla da correggere. Con 2 cunei può esserlo anche con l’altro asse fuori tolleranza (partial): non è «in piano».
+  let settled = level || res.needed === 0;
+  if (!settled && wasSettled && res.errFix <= cfg.tol * 1.25) settled = true;
+  if (settled && !res.left) level = true;
+  const partial = settled && !level;
   const moving = st.spread > 0.5 || (st.lin != null && st.lin > 0.3);
   $('#app').classList.toggle('is-moving', moving);
   if (bray.tick(S.settings.bray, level, !moving, now)) tryBray();
@@ -1908,13 +2035,13 @@ function renderCore() {
   // ruote
   WHEEL_KEYS.forEach(k => {
     const w = res.lifts[k], e = wheelEls[k];
-    const lifting = !level && w.cm > 0;
+    const lifting = !settled && w.cm > 0;
     e.g.classList.toggle('lift', lifting);
     e.g.classList.toggle('over', lifting && w.over);
     if (level) { setText(e.n, 'OK'); setText(e.u, ''); setText(e.s, ''); }
     else if (lifting) {
       setText(e.n, fmt1(w.cm)); setText(e.u, ' cm');
-      setText(e.s, w.over ? 'oltre il cuneo' : (cfg.step > 0 ? w.steps + (w.steps === 1 ? ' gradino' : ' gradini') : 'rampa continua'));
+      setText(e.s, w.over ? 'oltre il cuneo' : stepText(w));
     } else { setText(e.n, '0'); setText(e.u, ''); setText(e.s, 'resta a terra'); }
   });
 
@@ -1930,11 +2057,13 @@ function renderCore() {
   // banner e elenco
   if (level) {
     setBanner('level', 'In piano', 'Inclinazione entro ±' + fmt1(cfg.tol) + '°. Fermati qui.');
+  } else if (partial) {
+    setBanner('lift', (cfg.axis2 === 'pitch' ? 'Beccheggio' : 'Rollio') + ' a posto', leftText(res));
   } else {
     const names = WHEEL_KEYS.filter(k => res.lifts[k].cm > 0).sort((a, b) => res.lifts[b].cm - res.lifts[a].cm).map(k => WHEEL_SHORT[k]);
     setBanner('lift', names.length === 1 ? 'Solleva 1 ruota' : 'Solleva ' + names.length + ' ruote', names.join(' · '));
   }
-  renderLifts(res, level);
+  renderLifts(res, settled);
 
   // avvisi di contesto
   let note = sensorNote(st.g);
@@ -1942,12 +2071,13 @@ function renderCore() {
   if (note) { /* sensore non in posizione */ }
   else if (cp && cp.src !== S.src) note = 'Il piano “' + cp.name + '” è stato memorizzato con ' + (cp.src === 'phone' ? 'il telefono' : 'un sensore esterno') + ' e ora usi ' + (S.src === 'phone' ? 'il telefono' : 'il sensore esterno') + ': la misura può avere uno scarto. Memorizza di nuovo il piano con questo sensore.';
   else if (err > 12) note = 'Pendenza forte, oltre 12°: i cunei non bastano. Sposta il camper in un punto meno inclinato.';
-  else if (!level && WHEEL_KEYS.some(k => res.lifts[k].over)) note = 'Serve più di ' + fmt0(cfg.maxLift) + ' cm: cerca un punto meno inclinato o usa due cunei sovrapposti.';
+  else if (!settled && WHEEL_KEYS.some(k => res.lifts[k].over)) note = 'Serve più di ' + fmt0(wedgeTop(cfg)) + ' cm: cerca un punto meno inclinato o usa due cunei sovrapposti.';
+  else if (!level && res.left) note = leftNote(res);
   else if (cfg.bray && !audioRunning()) note = 'Tocca lo schermo una volta per attivare il raglio: il telefono tiene i suoni bloccati finché non lo tocchi.';
   setNotice(note);
 
-  alertsTick(level, err, now);
-  wasLevel = level;
+  alertsTick(settled, res.errFix, now);
+  wasLevel = level; wasSettled = settled;
   updateDiag(st, now);
 }
 
@@ -2093,7 +2223,7 @@ function init() {
   $('#storeWarn').hidden = storageOK;
 
   $$('.tabbar button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-  $$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
+  $$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto, b.dataset.focus)));
   $('#fsBtn').hidden = !document.documentElement.requestFullscreen;
   $('#fsBtn').addEventListener('click', toggleFull);
   $('#exitLandBtn').addEventListener('click', () => setView('portrait', true));
@@ -2129,6 +2259,11 @@ function init() {
   bindNum('#fTrack', 'track', 100, 300);
   bindNum('#fStep', 'step', 0, 15);
   bindNum('#fMax', 'maxLift', 1, 40);
+  $('#fPreset').addEventListener('change', e => {
+    const v = e.target.value;
+    S.settings.preset = (v === 'custom' || presetById(v)) ? v : 'custom';
+    save(); renderWedgeUI(); render();
+  });
   $('#fTol').addEventListener('input', e => { S.settings.tol = parseFloat(e.target.value); setText($('#fTolOut'), '±' + fmt1(S.settings.tol) + '°'); save(); render(); });
   $('#fAlerts').addEventListener('change', e => { S.settings.alerts = e.target.checked; if (e.target.checked) { ensureAudio(); beep(660, 0.08, 0.2); } save(); });
   $('#fBray').addEventListener('change', e => {
@@ -2151,8 +2286,8 @@ function init() {
   let resetArmed = false, resetTimer = null;
   $('#resetBtn').addEventListener('click', e => {
     const b = e.currentTarget;
-    if (!resetArmed) { resetArmed = true; b.textContent = 'Tocca ancora per confermare'; resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Ripristina misure predefinite'; }, 4000); return; }
-    clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Ripristina misure predefinite';
+    if (!resetArmed) { resetArmed = true; b.textContent = 'Tocca ancora per confermare'; resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Ripristina impostazioni predefinite'; }, 4000); return; }
+    clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Ripristina impostazioni predefinite';
     S.settings = { ...DEFAULTS }; initSettings(); save(); render();
   });
 
