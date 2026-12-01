@@ -441,15 +441,10 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
         </div>
         <div class="field">
           <span class="lbl" id="nLbl">Cunei che hai</span>
-          <div class="seg s3" role="radiogroup" aria-labelledby="nLbl" id="wedgeSeg"></div>
-          <span class="hint">Con 3 o 4 cunei correggi entrambi gli assi: ne servono al massimo 3, quindi il risultato è lo stesso. Con 2 si corregge un asse solo.</span>
+          <div class="seg s2" role="radiogroup" aria-labelledby="nLbl" id="wedgeSeg"></div>
+          <span class="hint">L’app consiglia un cuneo solo quando una ruota sola è troppo bassa e le altre sono alla stessa altezza, altrimenti due. Il terzo cuneo serve solo se i tuoi gradini sono molto distanziati.</span>
         </div>
-        <div class="field" id="axisField" hidden>
-          <span class="lbl" id="axisLbl">Con 2 cunei correggi</span>
-          <div class="seg s2" role="radiogroup" aria-labelledby="axisLbl" id="axisSeg"></div>
-          <span class="hint">L’altro asse non viene corretto: la scheda Livella lo segna come inclinazione rimasta.</span>
-        </div>
-        <p class="hint">Le altezze si arrotondano sempre per eccesso: l’app propone il gradino più basso che basta, mai uno insufficiente.</p>
+        <p class="hint">Le altezze si arrotondano per eccesso: tra due gradini l’app propone quello più alto. Scende di un gradino solo se ti lascia comunque in piano (entro la tolleranza) e quello sopra ti farebbe sbandare molto di più dall’altra parte.</p>
         <label class="field" for="fTol"><span class="lbl">Tolleranza <output id="fTolOut">±0,6°</output></span>
           <input id="fTol" type="range" min="0.2" max="2" step="0.1"></label>
         <p class="hint">Oltre questa inclinazione il camper non è considerato in piano. Con cunei a gradini non serve scendere sotto 0,5°.</p>
@@ -538,7 +533,7 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
       </details>
 
       <button class="btn danger" type="button" id="resetBtn">Ripristina impostazioni predefinite</button>
-      <p class="hint" style="text-align:center">Camper in Piano · versione 6 · i dati restano su questo telefono</p>
+      <p class="hint" style="text-align:center">Camper in Piano · versione 7 · i dati restano su questo telefono</p>
     </section>
   </main>
 
@@ -673,31 +668,110 @@ function liftFor(raw, levels, maxLift) {
   return { cm, steps: null, over: cm > maxLift + 1e-9 };
 }
 
-// Quanto va sollevata ogni ruota (cm) rispetto alla ruota più alta.
-// Con 3 o 4 cunei si livella sempre: ne servono al massimo 3 (la ruota più bassa, e le due vicine). Con 2 cunei si corregge un asse
-// solo, scelto in cfg.axis2 («roll»: le due ruote di un lato; «pitch»: le due ruote davanti o dietro) e l’altro resta: left lo dice.
-function computeLifts(u, cfg) {
+// Quali ruote sollevare, e di quanto (cm).
+// Modello: il camper appoggia sulle sospensioni, quindi il suo assetto è la media delle quattro ruote. Un cuneo alto h sotto UNA ruota
+// inclina il camper di h/2 sia di lato sia davanti/dietro; due cunei alti h sotto le due ruote di un lato alzano quel lato di h.
+// Da recuperare ci sono R cm di lato (carreggiata × sin rollio) e P cm davanti/dietro (passo × sin beccheggio). Basta un cuneo di R + P cm
+// sotto la ruota più bassa (c) e, se l’inclinazione non è in diagonale, uno di |R − P| cm su una vicina: quella sullo stesso lato (s)
+// se pesa di più il rollio, quella allo stesso capo (e) se pesa di più il beccheggio. Se R = P (una ruota sola è troppo bassa e le altre
+// sono pari) il primo cuneo basta da solo; con R o P a zero restano le due ruote di un lato, o di un capo, alte uguali. Mai servono più di due ruote.
+// Con i gradini la combinazione esatta quasi non esiste: si provano le combinazioni dei gradini a disposizione (al massimo cfg.wedges cunei,
+// il più alto sempre sotto la ruota più bassa) e si sceglie quella con il punteggio più basso, in unità di tolleranza:
+//   inclinazione che resta + un rialzo in meno del necessario conta il doppio in più (arrotondamento per eccesso)
+//   + 0,3 per ogni cuneo (meno cunei, meglio) + ancora l’inclinazione che resta oltre il 60% della tolleranza;
+//   le combinazioni che lasciano il camper oltre la tolleranza vengono dopo tutte le altre.
+// Così un cuneo solo basta quando una ruota sola è troppo bassa, non si propongono cunei enormi per qualche millimetro di scarto,
+// e se il gradino sopra farebbe sbandare oltre la tolleranza si propone quello sotto.
+// Se nessuna combinazione basta (serve più del gradino più alto) restano le altezze esatte, con over.
+// prev: i rialzi dati l’ultima volta; a pari qualità si tiene la stessa scelta, così i numeri non ballano.
+const CORNERS = ['FL', 'FR', 'RL', 'RR'];
+const FIT = 1 + 1e-9;      // «entro la tolleranza»: inclinazione che resta divisa per la tolleranza, non oltre 1
+const SHORT_E = 0.1;       // «insufficiente»: manca più del 10% della tolleranza
+const W_SHORT = 2;         // un rialzo in meno del necessario pesa il triplo di uno in più (arrotondamento per eccesso)
+const W_WEDGE = 0.3;       // un cuneo in più vale il 30% della tolleranza di imprecisione
+const W_OUT = 2;           // restare oltre la tolleranza costa il doppio di quanto si sfora
+const OUT_TIER = 100;      // ...e viene dopo tutte le combinazioni che restano entro la tolleranza
+const MARGIN = 0.6;        // un’inclinazione che resta oltre il 60% della tolleranza ti lascia troppo vicino al limite...
+const W_MARG = 1;          // ...e conta ancora: così non si propone un gradino enorme solo perché «per eccesso»
+function computeLifts(u, cfg, prev) {
   const { pitch, roll } = tiltAngles(u);
-  let a = Math.abs(pitch) > cfg.tol ? u[0] : 0;
-  let b = Math.abs(roll) > cfg.tol ? u[1] : 0;
-  let left = null, errFix = Math.max(Math.abs(pitch), Math.abs(roll));
-  if (cfg.wedges === 2) {
-    if (cfg.axis2 === 'pitch') { if (b !== 0) left = 'roll'; b = 0; errFix = Math.abs(pitch); }
-    else { if (a !== 0) left = 'pitch'; a = 0; errFix = Math.abs(roll); }
-  }
-  const hl = cfg.wheelbase / 2, ht = cfg.track / 2;
-  const h = { FL: a * hl + b * ht, FR: a * hl - b * ht, RL: -a * hl + b * ht, RR: -a * hl - b * ht };
-  const hmax = Math.max(h.FL, h.FR, h.RL, h.RR);
+  const P = cfg.wheelbase * Math.abs(u[0]), R = cfg.track * Math.abs(u[1]);   // cm da recuperare davanti/dietro e di lato
+  const Pn = Math.abs(pitch) > cfg.tol ? P : 0, Rn = Math.abs(roll) > cfg.tol ? R : 0;   // entro la tolleranza un asse non va corretto
   const levels = wedgeLevels(cfg);
   const lifts = {};
-  let needed = 0;
-  for (const k of ['FL', 'FR', 'RL', 'RR']) {
-    const raw = hmax - h[k];
-    const l = liftFor(raw, levels, cfg.maxLift);
-    if (l.cm > 0) needed++;
-    lifts[k] = { raw, cm: l.cm, steps: l.steps, over: l.over };
+  for (const k of CORNERS) lifts[k] = { raw: 0, cm: 0, steps: levels ? 0 : null, over: false };
+  const res = { pitch, roll, lifts, needed: 0, level: false, fit: null };
+  if (Rn === 0 && Pn === 0) { res.level = true; return res; }
+
+  const end = u[0] >= 0 ? 'R' : 'F', endO = end === 'R' ? 'F' : 'R', side = u[1] >= 0 ? 'R' : 'L', sideO = side === 'R' ? 'L' : 'R';
+  const keys = [end + side, endO + side, end + sideO];   // c: la più bassa; s: vicina sullo stesso lato; e: vicina allo stesso capo
+  const rawW = [R + P, Math.max(0, R - P), Math.max(0, P - R)];
+  keys.forEach((k, i) => { lifts[k].raw = rawW[i]; });
+
+  const sinTol = Math.sin(cfg.tol * DEG), tr = cfg.track * sinTol, tp = cfg.wheelbase * sinTol;
+  const maxN = cfg.wedges === 2 ? 2 : 3;
+  const kO = endO + sideO;
+  const havePrev = !!prev && CORNERS.every(k => prev[k] && Number.isFinite(prev[k].cm));
+  let best = null, keep = null;
+  const consider = (c, s, e) => {
+    const dr = (c + s - e) / 2, dp = (c + e - s) / 2;   // quanto correggono il rollio e il beccheggio
+    const err = Math.max(Math.abs(R - dr) / tr, Math.abs(P - dp) / tp);
+    const sh = Math.max(0, Rn > 0 ? (Rn - dr) / tr : 0, Pn > 0 ? (Pn - dp) / tp : 0);   // quanto manca (in tolleranze), se manca
+    const n = 1 + (s > 0) + (e > 0), sum = c + s + e;
+    const cost = err + W_SHORT * sh + W_WEDGE * n + W_MARG * Math.max(0, err - MARGIN) + W_OUT * Math.max(0, err - 1) + (err > FIT ? OUT_TIER : 0);
+    const isBest = !best || cost < best.cost - 1e-9 || (cost <= best.cost + 1e-9 && (n < best.n || (n === best.n && (c > best.w[0] + 1e-9 || (c >= best.w[0] - 1e-9 && sum < best.sum - 1e-9)))));
+    const isPrev = havePrev && !keep && prev[kO].cm === 0 && Math.abs(prev[keys[0]].cm - c) < 1e-9 && Math.abs(prev[keys[1]].cm - s) < 1e-9 && Math.abs(prev[keys[2]].cm - e) < 1e-9;
+    if (!isBest && !isPrev) return;
+    const cand = { w: [c, s, e], n, sum, err, short: sh, cost };
+    if (isBest) best = cand;
+    if (isPrev) keep = cand;
+  };
+  if (levels) {
+    // Il cuneo più alto va sempre sotto la ruota più bassa (c): le vicine ne hanno uno uguale o più basso.
+    const full = maxN === 3 && !!presetById(cfg.preset);   // gradini non uniformi: ha senso provare anche tre cunei insieme
+    // Se si inclina quasi su un asse solo (l’altro sotto mezza tolleranza) le due ruote del lato, o del capo, basse hanno la stessa altezza.
+    const onlyRoll = P <= 0.5 * tp, onlyPitch = R <= 0.5 * tr;
+    for (const c of levels) {
+      consider(c, 0, 0);
+      if (onlyRoll) consider(c, c, 0);
+      else if (onlyPitch) consider(c, 0, c);
+      else for (const x of levels) {
+        if (x > c + 1e-9) break;
+        consider(c, x, 0); consider(c, 0, x);
+        if (full) for (const e of levels) { if (e > c + 1e-9) break; consider(c, x, e); }
+      }
+    }
+  } else {
+    // Rampa continua: il piano esatto e il cuneo singolo, arrotondati per eccesso al millimetro.
+    const cands = [[R + P, Math.max(0, R - P), Math.max(0, P - R)], [R + P, 0, 0], [2 * Math.max(R, P), 0, 0]];
+    for (const [c, s, e] of cands) {
+      const cc = roundUp1(c), ss = roundUp1(s), ee = roundUp1(e);
+      if (Math.max(cc, ss, ee) <= cfg.maxLift + 1e-9) consider(cc, ss, ee);
+    }
   }
-  return { pitch, roll, lifts, needed, level: needed === 0 && !left, left, errFix };
+  if (best && keep && keep !== best && best.err <= FIT && keep.err <= FIT && keep.cost <= best.cost + 0.15) best = keep;
+
+  if (!best || (best.err > FIT && best.short > SHORT_E)) {
+    // Neanche le combinazioni migliori bastano: serve più di quanto danno i cunei. Si mostrano le altezze esatte.
+    // Il secondo cuneo (s o e) si propone solo se vale più del cuneo stesso: se senza di lui l’inclinazione che resta (più il rialzo che manca,
+    // che conta doppio) pesa meno di W_WEDGE tolleranze, basta il primo da solo — come con i gradini, e senza far apparire un cuneo in più per una differenza di pochi mm.
+    const half = rawW[0] / 2;   // il cuneo c da solo corregge metà dell’inclinazione, su ogni asse
+    const err1 = Math.max(Math.abs(R - half) / tr, Math.abs(P - half) / tp);
+    const sh1 = Math.max(0, Rn > 0 ? (Rn - half) / tr : 0, Pn > 0 ? (Pn - half) / tp : 0);
+    const single = err1 + W_SHORT * sh1 < W_WEDGE;
+    keys.forEach((k, i) => {
+      if (i > 0 && single) return;
+      const l = liftFor(rawW[i], levels, cfg.maxLift); lifts[k] = { raw: rawW[i], cm: l.cm, steps: l.steps, over: l.over };
+    });
+  } else {
+    keys.forEach((k, i) => {
+      const w = best.w[i];
+      if (w > 0) lifts[k] = { raw: rawW[i], cm: w, steps: levels ? levels.indexOf(w) + 1 : null, over: false };
+    });
+    res.fit = { e: best.err, short: best.short > SHORT_E };
+  }
+  res.needed = CORNERS.filter(k => lifts[k].cm > 0).length;
+  return res;
 }
 
 // Media e dispersione dei campioni nell'ultima finestra (buf: [{t, g, mag, lin}]).
@@ -883,9 +957,8 @@ const EXT_LABEL = { idle: 'non collegato', connecting: 'mi collego…', live: 'c
 /* ===== Stato e salvataggio ===== */
 const LS_KEY = 'camper-in-piano.v1';
 const VIEWS = ['portrait', 'land'];
-// preset: 'custom' (gradino e altezza max scritti a mano) oppure l’id di un modello di WEDGE_PRESETS. wedges: quanti cunei hai (2, 3 o 4).
-// axis2: con 2 cunei, quale asse correggere ('roll' = di lato, 'pitch' = davanti/dietro).
-const DEFAULTS = Object.freeze({ wheelbase: 330, track: 170, step: 2.5, maxLift: 10, preset: 'custom', wedges: 4, axis2: 'roll', tol: 0.6, alerts: false, bray: false, wake: true, invert: false, view: 'portrait' });
+// preset: 'custom' (gradino e altezza max scritti a mano) oppure l’id di un modello di WEDGE_PRESETS. wedges: quanti cunei hai (2 o 3).
+const DEFAULTS = Object.freeze({ wheelbase: 330, track: 170, step: 2.5, maxLift: 10, preset: 'custom', wedges: 3, tol: 0.6, alerts: false, bray: false, wake: true, invert: false, view: 'portrait' });
 const EXT_DEFAULTS = Object.freeze({ profile: 'text', baud: 115200, mountX: 'front', mountZ: 'up', skip: 0, unit: 'auto',
   cSvc: '', cChar: '', cFmt: 'i16le', cOff: 0, cDiv: 16384, cUnit: 'g' });
 const S = { settings: { ...DEFAULTS }, planes: [], planeId: null, orient: 'front', src: 'phone', ext: { ...EXT_DEFAULTS } };
@@ -929,8 +1002,8 @@ function sanitizeSettings(o) {
     num('wheelbase', 150, 700); num('track', 100, 300); num('step', 0, 15); num('maxLift', 1, 40); num('tol', 0.2, 2);
     if (o.preset === 'custom' || presetById(o.preset)) s.preset = o.preset;
     const nw = Number(o.wedges);
-    if (nw === 2 || nw === 3 || nw === 4) s.wedges = nw;
-    if (o.axis2 === 'roll' || o.axis2 === 'pitch') s.axis2 = o.axis2;
+    if (nw === 2 || nw === 3) s.wedges = nw;
+    else if (nw === 4) s.wedges = 3;   // la v6 permetteva 4 cunei: ne servono al massimo 3
     if (typeof o.alerts === 'boolean') s.alerts = o.alerts;
     if (typeof o.bray === 'boolean') s.bray = o.bray;
     if (typeof o.wake === 'boolean') s.wake = o.wake;
@@ -1526,8 +1599,7 @@ function bindNum(id, key, min, max) {
     show(); save(); render();
   });
 }
-// Cunei: modello (o «Personalizzato»), quanti ne hai e, con 2, quale asse correggere.
-const AXIS2_CHOICES = [['roll', 'Rollio', 'le due ruote di un lato'], ['pitch', 'Beccheggio', 'le due ruote davanti o dietro']];
+// Cunei: modello (o «Personalizzato») e quanti ne hai (2 o 3).
 function renderWedgeUI() {
   const cfg = S.settings, p = presetById(cfg.preset);
   const sel = $('#fPreset');
@@ -1538,7 +1610,7 @@ function renderWedgeUI() {
   hint.hidden = !p;
   if (p) setText(hint, 'Gradini: ' + p.levels.map(fmt0).join(' · ') + ' cm. Sono le altezze dichiarate da costruttore e rivenditori: confrontale con i tuoi cunei e, se sono diverse, scegli «Personalizzato».');
   const seg = $('#wedgeSeg');
-  if (!seg.children.length) [2, 3, 4].forEach(n => {
+  if (!seg.children.length) [2, 3].forEach(n => {
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.n = String(n);
     b.innerHTML = '<span class="n">' + n + '</span><span>cunei</span>';
@@ -1546,16 +1618,6 @@ function renderWedgeUI() {
     seg.appendChild(b);
   });
   Array.from(seg.children).forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.n) === cfg.wedges)));
-  $('#axisField').hidden = cfg.wedges !== 2;
-  const ax = $('#axisSeg');
-  if (!ax.children.length) AXIS2_CHOICES.forEach(([k, name, sub]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.axis = k;
-    b.innerHTML = '<b>' + name + '</b><small>' + sub + '</small>';
-    b.addEventListener('click', () => { S.settings.axis2 = k; save(); renderWedgeUI(); render(); });
-    ax.appendChild(b);
-  });
-  Array.from(ax.children).forEach(b => b.setAttribute('aria-checked', String(b.dataset.axis === cfg.axis2)));
 }
 function initSettings() {
   $('#fWheelbase').value = String(S.settings.wheelbase).replace('.', ',');
@@ -1832,8 +1894,8 @@ function beep(freq, dur, vol) {
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.03);
 }
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* niente */ } }
-let wasLevel = false, wasSettled = false, alertWas = false, lastBeep = 0;
-// done: i cunei non hanno più nulla da correggere (con 2 cunei anche se resta l’altro asse); err: inclinazione che i cunei possono ancora togliere.
+let wasLevel = false, alertWas = false, lastBeep = 0, lastLifts = null;
+// done: il camper è in piano; err: inclinazione ancora da togliere (gradi, il valore maggiore fra beccheggio e rollio).
 function alertsTick(done, err, now) {
   if (!S.settings.alerts) { alertWas = done; return; }
   if (done) {
@@ -1893,9 +1955,9 @@ function miniCar(hi) {
 let liftSig = '';
 // Quale gradino usare: «2 gradini» = il secondo gradino del cuneo; rampa continua se non ci sono gradini.
 const stepText = w => (w.steps != null ? w.steps + (w.steps === 1 ? ' gradino' : ' gradini') : 'rampa continua');
-function renderLifts(res, settled) {
+function renderLifts(res, level) {
   const cfg = S.settings;
-  const list = settled ? [] : WHEEL_KEYS.filter(k => res.lifts[k].cm > 0).sort((a, b) => res.lifts[b].cm - res.lifts[a].cm);
+  const list = level ? [] : WHEEL_KEYS.filter(k => res.lifts[k].cm > 0).sort((a, b) => res.lifts[b].cm - res.lifts[a].cm);
   const top = wedgeTop(cfg);
   const sig = list.map(k => k + res.lifts[k].cm.toFixed(2) + ':' + res.lifts[k].steps + (res.lifts[k].over ? 'o' : '')).join('|') + '#' + top;
   if (sig === liftSig) return;
@@ -1936,13 +1998,6 @@ function sensorNote(g) {
   if (z < 0.9) return 'Il sensore non è nella posizione indicata in Impostazioni › Sensore: controlla gli assi X e Z.';
   return '';
 }
-
-// Con 2 cunei un asse non si corregge: cosa resta (res.left = 'pitch' o 'roll').
-const leftWhat = res => (res.left === 'pitch'
-  ? 'beccheggio: ' + (res.pitch > 0 ? 'muso più alto' : 'muso più basso') + ' di ' + fmt1(Math.abs(res.pitch)) + '°'
-  : 'rollio: ' + (res.roll > 0 ? 'sinistra più alta' : 'destra più alta') + ' di ' + fmt1(Math.abs(res.roll)) + '°');
-const leftText = res => 'Resta il ' + leftWhat(res);
-const leftNote = res => 'Con 2 cunei correggi solo ' + (res.left === 'pitch' ? 'il rollio' : 'il beccheggio') + '. ' + leftText(res) + '. Cerca un punto meno inclinato, oppure usa 3 cunei.';
 
 // Sensore esterno senza misure: testi di chip e banner, guida da mostrare e azione possibile.
 function extNoSignal() {
@@ -1988,7 +2043,7 @@ function renderNoSignal(waiting) {
   bubbleEl.style.transform = 'translate(0px, 0px)';
   WHEEL_KEYS.forEach(k => { setText(wheelEls[k].n, '–'); setText(wheelEls[k].u, ''); setText(wheelEls[k].s, ''); wheelEls[k].g.classList.remove('lift', 'over'); });
   setText($('#pN'), '–'); setText($('#rN'), '–'); setText($('#pD'), ''); setText($('#rD'), '');
-  $('#lifts').textContent = ''; liftSig = '';
+  $('#lifts').textContent = ''; liftSig = ''; lastLifts = null;
   setNotice('');
   $('#app').classList.remove('is-moving');
 }
@@ -2009,15 +2064,11 @@ function renderCore() {
 
   const cfg = S.settings;
   const u = chassisUp(st.g, currentMount(), currentPlane());
-  const res = computeLifts(u, cfg);
+  const res = computeLifts(u, cfg, lastLifts);
   const err = Math.max(Math.abs(res.pitch), Math.abs(res.roll));
   let level = res.level;
-  if (!level && wasLevel && err <= cfg.tol * 1.25) level = true;
-  // «Fatto»: i cunei non hanno più nulla da correggere. Con 2 cunei può esserlo anche con l’altro asse fuori tolleranza (partial): non è «in piano».
-  let settled = level || res.needed === 0;
-  if (!settled && wasSettled && res.errFix <= cfg.tol * 1.25) settled = true;
-  if (settled && !res.left) level = true;
-  const partial = settled && !level;
+  if (!level && wasLevel && err <= cfg.tol * 1.25) level = true;   // appena in piano: si esce dal verde solo oltre il 25% in più della tolleranza
+  lastLifts = level ? null : res.lifts;
   const moving = st.spread > 0.5 || (st.lin != null && st.lin > 0.3);
   $('#app').classList.toggle('is-moving', moving);
   if (bray.tick(S.settings.bray, level, !moving, now)) tryBray();
@@ -2035,7 +2086,7 @@ function renderCore() {
   // ruote
   WHEEL_KEYS.forEach(k => {
     const w = res.lifts[k], e = wheelEls[k];
-    const lifting = !settled && w.cm > 0;
+    const lifting = !level && w.cm > 0;
     e.g.classList.toggle('lift', lifting);
     e.g.classList.toggle('over', lifting && w.over);
     if (level) { setText(e.n, 'OK'); setText(e.u, ''); setText(e.s, ''); }
@@ -2057,13 +2108,11 @@ function renderCore() {
   // banner e elenco
   if (level) {
     setBanner('level', 'In piano', 'Inclinazione entro ±' + fmt1(cfg.tol) + '°. Fermati qui.');
-  } else if (partial) {
-    setBanner('lift', (cfg.axis2 === 'pitch' ? 'Beccheggio' : 'Rollio') + ' a posto', leftText(res));
   } else {
-    const names = WHEEL_KEYS.filter(k => res.lifts[k].cm > 0).sort((a, b) => res.lifts[b].cm - res.lifts[a].cm).map(k => WHEEL_SHORT[k]);
-    setBanner('lift', names.length === 1 ? 'Solleva 1 ruota' : 'Solleva ' + names.length + ' ruote', names.join(' · '));
+    const up = WHEEL_KEYS.filter(k => res.lifts[k].cm > 0).sort((a, b) => res.lifts[b].cm - res.lifts[a].cm), names = up.map(k => WHEEL_SHORT[k]);
+    setBanner('lift', names.length === 1 ? 'Solleva 1 ruota' : 'Solleva ' + names.length + ' ruote', names.length === 1 ? (res.lifts[up[0]].over ? 'Serve più del cuneo: ' : 'Basta un cuneo: ') + names[0] : names.join(' · '));
   }
-  renderLifts(res, settled);
+  renderLifts(res, level);
 
   // avvisi di contesto
   let note = sensorNote(st.g);
@@ -2071,13 +2120,12 @@ function renderCore() {
   if (note) { /* sensore non in posizione */ }
   else if (cp && cp.src !== S.src) note = 'Il piano “' + cp.name + '” è stato memorizzato con ' + (cp.src === 'phone' ? 'il telefono' : 'un sensore esterno') + ' e ora usi ' + (S.src === 'phone' ? 'il telefono' : 'il sensore esterno') + ': la misura può avere uno scarto. Memorizza di nuovo il piano con questo sensore.';
   else if (err > 12) note = 'Pendenza forte, oltre 12°: i cunei non bastano. Sposta il camper in un punto meno inclinato.';
-  else if (!settled && WHEEL_KEYS.some(k => res.lifts[k].over)) note = 'Serve più di ' + fmt0(wedgeTop(cfg)) + ' cm: cerca un punto meno inclinato o usa due cunei sovrapposti.';
-  else if (!level && res.left) note = leftNote(res);
+  else if (!level && WHEEL_KEYS.some(k => res.lifts[k].over)) note = 'Serve più di ' + fmt0(wedgeTop(cfg)) + ' cm: cerca un punto meno inclinato o usa due cunei sovrapposti.';
   else if (cfg.bray && !audioRunning()) note = 'Tocca lo schermo una volta per attivare il raglio: il telefono tiene i suoni bloccati finché non lo tocchi.';
   setNotice(note);
 
-  alertsTick(settled, res.errFix, now);
-  wasLevel = level; wasSettled = settled;
+  alertsTick(level, err, now);
+  wasLevel = level;
   updateDiag(st, now);
 }
 
