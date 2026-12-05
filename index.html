@@ -533,7 +533,7 @@ html[data-view="land"] #tab-level.c3 #notice,html[data-view="land"] #tab-level.c
       </details>
 
       <button class="btn danger" type="button" id="resetBtn">Ripristina impostazioni predefinite</button>
-      <p class="hint" style="text-align:center">Camper in Piano · versione 7 · i dati restano su questo telefono</p>
+      <p class="hint" style="text-align:center">Camper in Piano · versione 1.1 · i dati restano su questo telefono</p>
     </section>
   </main>
 
@@ -630,9 +630,12 @@ function tiltAngles(u) {
 
 // Cunei dei modelli più comuni: altezze (cm) dei gradini come le dichiarano costruttori e rivenditori.
 // Se per i tuoi cunei sono diverse, nelle impostazioni si sceglie «Personalizzato».
+// Sono i gradini su cui poggia la ruota, non l’altezza totale del cuneo (che comprende il fermo di fine corsa: nei disegni Fiamma 13 = 10 + 3, 14 = 11 + 3, 20 = 17 + 3).
 const WEDGE_PRESETS = [
   { id: 'fiamma-level-up', name: 'Fiamma Level Up', levels: [4, 7, 10] },
+  { id: 'fiamma-level-up-jumbo', name: 'Fiamma Level Up Jumbo', levels: [6, 11] },   // due soli gradini (58 × 24 cm, altezza totale 14)
   { id: 'fiamma-level-up-premium-s', name: 'Fiamma Level Up Premium S', levels: [4, 8, 12] },
+  { id: 'fiamma-level-up-premium', name: 'Fiamma Level Up Premium', levels: [7, 13, 17] },   // il cuneo grande (83 × 26–31 cm, altezza totale 20)
   { id: 'thule-levelers', name: 'Thule Levelers', levels: [4.4, 7.8, 11.2] },
   { id: 'milenco-quattro-3', name: 'Milenco Quattro 3', levels: [4, 9, 13, 17.8] }
 ];
